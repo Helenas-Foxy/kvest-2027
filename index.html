@@ -35,7 +35,7 @@
             backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.15);
             border-radius: 22px;
-            padding: 22px;
+            padding: 20px;
             box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
         }
         .top-bar {
@@ -47,23 +47,23 @@
             color: #ffb703;
             padding: 7px 12px;
             border-radius: 10px;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 700;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
         }
-        h1 { font-size: 22px; margin: 0 0 8px 0; color: #ffffff; }
+        h1 { font-size: 21px; margin: 0 0 6px 0; color: #ffffff; }
         h2 { font-size: 18px; margin: 0 0 8px 0; color: #ffb703; }
-        p { font-size: 14px; color: #cbd5e1; line-height: 1.5; margin: 0 0 14px 0; }
+        p { font-size: 14px; color: #cbd5e1; line-height: 1.45; margin: 0 0 12px 0; }
 
         input, select {
             width: 100%;
-            padding: 14px;
-            margin-bottom: 12px;
+            padding: 13px;
+            margin-bottom: 10px;
             border-radius: 12px;
             border: 1px solid #3c5875;
             background: #101c2b;
             color: #ffffff;
-            font-size: 16px;
+            font-size: 15px;
             outline: none;
         }
         input:focus, select:focus { border-color: #ffb703; }
@@ -94,15 +94,15 @@
         .mode-card {
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid #3c5875;
-            border-radius: 14px;
-            padding: 12px 14px;
-            margin-bottom: 10px;
+            border-radius: 13px;
+            padding: 11px 14px;
+            margin-bottom: 9px;
             cursor: pointer;
             text-align: left;
             transition: 0.2s;
         }
         .mode-card:active { transform: scale(0.98); border-color: #ffb703; }
-        .mode-title { font-size: 15px; font-weight: 700; color: #ffb703; margin-bottom: 3px; }
+        .mode-title { font-size: 14px; font-weight: 700; color: #ffb703; margin-bottom: 2px; }
         .mode-desc { font-size: 12px; color: #cbd5e1; margin: 0; }
 
         .route-map { display: flex; justify-content: space-between; margin-bottom: 16px; position: relative; }
@@ -139,13 +139,18 @@
         .progress-track { width: 100%; height: 10px; background: #081218; border-radius: 6px; overflow: hidden; margin: 6px 0 12px 0; }
         .progress-fill { height: 100%; width: 0%; background: #00e676; transition: width 0.15s; }
 
-        /* Алкотестер */
         .alco-screen {
             background: #061017; border: 2px solid #38bdf8; border-radius: 14px;
             padding: 16px; text-align: center; font-family: monospace; margin: 12px 0;
         }
         .alco-digits { font-size: 36px; font-weight: 900; color: #38bdf8; letter-spacing: 2px; }
         .alco-sub { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+
+        .catch-zone {
+            width: 100%; height: 250px; background: #081218;
+            border: 2px dashed #3c5875; border-radius: 14px;
+            position: relative; overflow: hidden; touch-action: manipulation;
+        }
 
         .final-ticket {
             background: linear-gradient(145deg, #1d324a 0%, #111e2e 100%);
@@ -204,7 +209,12 @@
 
         <div class="mode-card" id="startMode4">
             <div class="mode-title">4. 🥂 Алкотестер настроения 2027</div>
-            <p class="mode-desc">Шуточный замер промилле шампанского, оливье и готовности к празднику.</p>
+            <p class="mode-desc">Шуточный замер промилле шампанского и готовности к празднику.</p>
+        </div>
+
+        <div class="mode-card" id="startMode5">
+            <div class="mode-title">5. 🍊 Срочная приёмка (Ловля груза)</div>
+            <p class="mode-desc">Поймай 7 падающих мандаринов и дефицитных запчастей со склада!</p>
         </div>
     </div>
 
@@ -291,6 +301,13 @@
         <button type="button" class="btn btn-gold" id="alcoBlowBtn" style="user-select:none; touch-action:none;">🌬️ Зажми, чтобы подуть в трубочку</button>
     </div>
 
+    <!-- РЕЖИМ 5: ЛОВЛЯ МАНДАРИНОВ И ЗАПЧАСТЕЙ -->
+    <div class="screen" id="scrCatch">
+        <h2>🍊 Срочная приёмка со склада!</h2>
+        <p>Посыпались мандарины и дефицитные детали! Нажимай на них и поймай <b>7 штук</b> (<span id="catchScore">0</span>/7):</p>
+        <div class="catch-zone" id="catchZone"></div>
+    </div>
+
     <!-- ОБЩИЙ ФИНАЛЬНЫЙ ЭКРАН -->
     <div class="screen" id="scrFinal">
         <div class="final-ticket">
@@ -365,6 +382,9 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('rAct1').style.display = 'flex';
         document.getElementById('rAct2').style.display = 'flex';
         document.getElementById('rAct3').style.display = 'flex';
+        document.getElementById('rNode1').className = 'map-node active';
+        document.getElementById('rNode2').className = 'map-node';
+        document.getElementById('rNode3').className = 'map-node';
         openScreen('scrRoute');
     });
 
@@ -514,12 +534,71 @@ document.addEventListener('DOMContentLoaded', function() {
     alcoBtn.addEventListener('mouseleave', stopBlow);
     alcoBtn.addEventListener('touchend', stopBlow);
 
+    // --- РЕЖИМ 5: ЛОВЛЯ МАНДАРИНОВ И ЗАПЧАСТЕЙ ---
+    var catchCount = 0, catchTimer = null;
+    document.getElementById('startMode5').addEventListener('click', function() {
+        beep(2000, 0.1);
+        catchCount = 0;
+        document.getElementById('catchScore').innerText = "0";
+        var zone = document.getElementById('catchZone');
+        zone.innerHTML = "";
+        openScreen('scrCatch');
+
+        if (catchTimer) clearInterval(catchTimer);
+        var items = ['🍊', '⚙️', '🔧', '🛞', '🔋', '🎁'];
+
+        catchTimer = setInterval(function() {
+            if (catchCount >= 7) return;
+            var el = document.createElement('div');
+            el.innerText = items[Math.floor(Math.random() * items.length)];
+            el.style.position = "absolute";
+            el.style.fontSize = "34px";
+            el.style.cursor = "pointer";
+            el.style.userSelect = "none";
+            el.style.padding = "6px";
+            el.style.left = Math.floor(Math.random() * Math.max(10, zone.clientWidth - 46)) + "px";
+            el.style.top = "-40px";
+            zone.appendChild(el);
+
+            var topPos = -40;
+            var speed = 2.6 + Math.random() * 1.8;
+            var fallIv = setInterval(function() {
+                topPos += speed;
+                el.style.top = topPos + "px";
+                if (topPos > zone.clientHeight) {
+                    clearInterval(fallIv);
+                    el.remove();
+                }
+            }, 16);
+
+            function grab(e) {
+                if (e.type === 'touchstart') e.preventDefault();
+                beep(2450, 0.1);
+                clearInterval(fallIv);
+                el.remove();
+                catchCount++;
+                document.getElementById('catchScore').innerText = catchCount;
+                if (catchCount >= 7) {
+                    clearInterval(catchTimer);
+                    setTimeout(function() {
+                        showFinal("🏆 РЕКОРД ПРИЁМКИ • 2027", "🍊 План перевыполнен! Все 7 дефицитных мандаринов и запчастей пойманы без единого падения.\n\n🎁 Бонус: Молниеносная реакция и 100% точность весь 2027 год!");
+                    }, 300);
+                }
+            }
+            el.addEventListener('touchstart', grab, { passive: false });
+            el.addEventListener('mousedown', grab);
+        }, 600);
+    });
+
     // --- ШЕРИНГ И ВОЗВРАТ В МЕНЮ ---
-    document.getElementById('btnBackMenu').addEventListener('click', function() { openScreen('scrMenu'); });
+    document.getElementById('btnBackMenu').addEventListener('click', function() {
+        if (catchTimer) clearInterval(catchTimer);
+        openScreen('scrMenu');
+    });
 
     function doShare(net) {
         var url = window.location.href;
-        var msg = "🎄 С Новым 2027 годом! Пройди новогодний спецрейс для коллег (Путевой лист, Склад, БК или Алкотестер настроения):\n" + url;
+        var msg = "🎄 С Новым 2027 годом! Выбери свою новогоднюю мини-игру для коллег (Путевой лист, Склад, БК, Алкотестер или Ловля мандаринов):\n" + url;
         if (navigator.share) {
             navigator.share({ title: 'Новогодний спецрейс 2027', text: msg, url: url }).catch(function() {});
             return;
@@ -536,6 +615,10 @@ document.addEventListener('DOMContentLoaded', function() {
     // --- СНЕГ ---
     var c = document.getElementById('snowCanvas'), ctx = c.getContext('2d');
     var w = c.width = window.innerWidth, h = c.height = window.innerHeight;
+    window.addEventListener('resize', function() {
+        w = c.width = window.innerWidth;
+        h = c.height = window.innerHeight;
+    });
     var flakes = [];
     for (var f = 0; f < 45; f++) {
         flakes.push({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2.5 + 1, s: Math.random() * 1 + 0.5 });
