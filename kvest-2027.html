@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Новогодний спецрейс 2027 — Автозапчасти и Логистика</title>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: radial-gradient(circle at top, #1b2f45 0%, #0a111a 100%);
+            color: #ffffff;
+            margin: 0;
+            padding: 16px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+        #snowCanvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .app-card {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 440px;
+            background: rgba(19, 32, 48, 0.94);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 22px;
+            padding: 22px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 183, 3, 0.12);
+            border: 1px solid rgba(255, 183, 3, 0.35);
+            color: #ffb703;
+            padding: 7px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+        h1 { font-size: 22px; margin: 0 0 8px 0; color: #ffffff; }
+        h2 { font-size: 18px; margin: 0 0 8px 0; color: #ffb703; }
+        p { font-size: 14px; color: #cbd5e1; line-height: 1.5; margin: 0 0 14px 0; }
+
+        input, select {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            border: 1px solid #3c5875;
+            background: #101c2b;
+            color: #ffffff;
+            font-size: 16px;
+            outline: none;
+        }
+        input:focus, select:focus { border-color: #ffb703; }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-red { background: #e63946; color: #ffffff; box-shadow: 0 5px 15px rgba(230, 57, 70, 0.35); }
+        .btn-gold { background: #ffb703; color: #0b131c; }
+        .btn-green { background: #2a9d8f; color: #ffffff; }
+        .btn-ghost { background: rgba(255,255,255,0.08); color: #cbd5e1; font-size: 13px; padding: 10px; }
+        .btn-tg { background: #24A1DE; color: #ffffff; }
+        .btn-wa { background: #25D366; color: #ffffff; }
+
+        .mode-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #3c5875;
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            text-align: left;
+            transition: 0.2s;
+        }
+        .mode-card:active { transform: scale(0.98); border-color: #ffb703; }
+        .mode-title { font-size: 15px; font-weight: 700; color: #ffb703; margin-bottom: 3px; }
+        .mode-desc { font-size: 12px; color: #cbd5e1; margin: 0; }
+
+        .route-map { display: flex; justify-content: space-between; margin-bottom: 16px; position: relative; }
+        .map-node { text-align: center; width: 25%; font-size: 11px; color: #94a3b8; }
+        .node-circle {
+            width: 34px; height: 34px; border-radius: 50%; background: #162638;
+            border: 2px solid #3c5875; display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 4px auto; font-size: 15px;
+        }
+        .map-node.active .node-circle { background: #ffb703; border-color: #ffb703; }
+        .map-node.done .node-circle { background: #2a9d8f; border-color: #2a9d8f; }
+        .toast-box {
+            display: none; margin-top: 14px; padding: 12px;
+            background: rgba(42, 157, 143, 0.16); border-left: 4px solid #2a9d8f; border-radius: 10px;
+        }
+
+        .shelf-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 0; }
+        .box-card {
+            background: #172536; border: 2px solid #3c5875; border-radius: 12px;
+            padding: 10px 6px; text-align: center; cursor: pointer;
+        }
+        .box-card.scanned { border-color: #ffb703; background: #162419; }
+        .box-sku { background: #fff; color: #000; font-family: monospace; font-size: 10px; font-weight: 800; padding: 2px 5px; border-radius: 4px; }
+        .box-result { font-size: 11px; color: #ffb703; font-weight: 700; margin-top: 5px; }
+
+        .scanner-pad {
+            width: 105px; height: 105px; border-radius: 50%; margin: 14px auto;
+            background: #081218; border: 3px solid #00e5ff;
+            display: flex; align-items: center; justify-content: center; font-size: 38px;
+            cursor: pointer; user-select: none; touch-action: none;
+            box-shadow: 0 0 20px rgba(0, 229, 255, 0.3);
+        }
+        .scanner-pad.holding { border-color: #00e676; transform: scale(0.95); }
+        .progress-track { width: 100%; height: 10px; background: #081218; border-radius: 6px; overflow: hidden; margin: 6px 0 12px 0; }
+        .progress-fill { height: 100%; width: 0%; background: #00e676; transition: width 0.15s; }
+
+        /* Алкотестер */
+        .alco-screen {
+            background: #061017; border: 2px solid #38bdf8; border-radius: 14px;
+            padding: 16px; text-align: center; font-family: monospace; margin: 12px 0;
+        }
+        .alco-digits { font-size: 36px; font-weight: 900; color: #38bdf8; letter-spacing: 2px; }
+        .alco-sub { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+
+        .final-ticket {
+            background: linear-gradient(145deg, #1d324a 0%, #111e2e 100%);
+            border: 2px dashed #ffb703; border-radius: 16px; padding: 16px; margin-bottom: 12px;
+        }
+        .stamp {
+            display: inline-block; border: 2px solid #2a9d8f; color: #2a9d8f;
+            padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; margin-bottom: 8px;
+        }
+        .extra-box {
+            background: rgba(255, 183, 3, 0.12); border-radius: 8px; padding: 10px;
+            font-size: 13px; color: #ffb703; margin-top: 10px; white-space: pre-line;
+        }
+
+        .screen { display: none; }
+        .screen.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+<canvas id="snowCanvas"></canvas>
+
+<div class="app-card">
+    <div class="top-bar">
+        <span>🎄 НОВОГОДНИЙ ПОРТАЛ 2027</span>
+        <span>АВТОЗАПЧАСТИ • ЛОГИСТИКА</span>
+    </div>
+
+    <!-- ГЛАВНОЕ МЕНЮ ВЫБОРА -->
+    <div class="screen active" id="scrMenu">
+        <h1>С Новым 2027 годом, коллеги!</h1>
+        <p>Введи имя, выбери отдел и запусти любой праздничный спецрежим:</p>
+
+        <input type="text" id="globalName" placeholder="Твое имя (например: Евгений)">
+        <select id="globalRole">
+            <option value="driver">🚚 Водитель / Экспедитор</option>
+            <option value="warehouse">📦 Склад / Приемка / Сборка</option>
+            <option value="logistics">🗺️ Логистика / Диспетчерская</option>
+            <option value="office">⚙️ Отдел продаж / Закупки</option>
+        </select>
+
+        <div class="mode-card" id="startMode1">
+            <div class="mode-title">1. 📋 Новогодний путевой лист</div>
+            <p class="mode-desc">Квест-маршрут от склада по трассе М-4 без пробок до корпоратива.</p>
+        </div>
+
+        <div class="mode-card" id="startMode2">
+            <div class="mode-title">2. 📦 Коробка удачи со склада</div>
+            <p class="mode-desc">Отсканируй ТСД 3 коробки со стеллажа и распакуй запчасти для жизни.</p>
+        </div>
+
+        <div class="mode-card" id="startMode3">
+            <div class="mode-title">3. 🖥️ Диагностика перед рейсом</div>
+            <p class="mode-desc">Бортовой компьютер проверит уровень мандаринов и запас удачи.</p>
+        </div>
+
+        <div class="mode-card" id="startMode4">
+            <div class="mode-title">4. 🥂 Алкотестер настроения 2027</div>
+            <p class="mode-desc">Шуточный замер промилле шампанского, оливье и готовности к празднику.</p>
+        </div>
+    </div>
+
+    <!-- РЕЖИМ 1: ПУТЕВОЙ ЛИСТ -->
+    <div class="screen" id="scrRoute">
+        <div class="route-map">
+            <div class="map-node active" id="rNode1"><div class="node-circle">📦</div>Склад</div>
+            <div class="map-node" id="rNode2"><div class="node-circle">🛣️</div>Трасса М-4</div>
+            <div class="map-node" id="rNode3"><div class="node-circle">🚚</div>Разгрузка</div>
+            <div class="map-node" id="rNode4"><div class="node-circle">🥂</div>Финиш</div>
+        </div>
+
+        <div id="routeStep1">
+            <h2>📍 Точка 1: Склад приемки</h2>
+            <p>Груз с мандаринами и удачей готов. Пикни сканером ТСД, чтобы закрыть накладную без пересорта.</p>
+            <button type="button" class="btn btn-gold" id="rAct1">🔫 Пикнуть ТСД и закрыть накладную</button>
+            <div class="toast-box" id="rToast1">
+                <p style="color:#fff; font-style:italic; margin:0 0 8px 0;">🥂 «Пусть в 2027 году любой дефицитный артикул находится с первого взгляда, а пересорт обходит наш склад стороной!»</p>
+                <button type="button" class="btn btn-green" id="rNext1">Выехать на трассу М-4 ➔</button>
+            </div>
+        </div>
+
+        <div id="routeStep2" style="display:none;">
+            <h2>📍 Точка 2: Трасса М-4 без пробок</h2>
+            <p>Перед выходом на крейсерскую скорость проверь уровень незамерзайки и праздничного настроения.</p>
+            <button type="button" class="btn btn-gold" id="rAct2">❄️ Проверить омывайку и настроение</button>
+            <div class="toast-box" id="rToast2">
+                <p style="color:#fff; font-style:italic; margin:0 0 8px 0;">🥂 «За зеленую волну на всех светофорах, чистый асфальт, полный бак и поздравления вместо штрафов!»</p>
+                <button type="button" class="btn btn-green" id="rNext2">На срочную разгрузку ➔</button>
+            </div>
+        </div>
+
+        <div id="routeStep3" style="display:none;">
+            <h2>📍 Точка 3: Срочная разгрузка</h2>
+            <p>Прибыли точно в срок! Осталось поставить финальную печать в накладную и ехать праздновать.</p>
+            <button type="button" class="btn btn-gold" id="rAct3">🖋️ Поставить печать в накладную</button>
+            <div class="toast-box" id="rToast3">
+                <p style="color:#fff; font-style:italic; margin:0 0 8px 0;">🥂 «Пусть все сложные задачи разгружаются легко, а рабочий день заканчивается строго по графику!»</p>
+                <button type="button" class="btn btn-red" id="rFinish">Получить талон на 2027 год 🏁</button>
+            </div>
+        </div>
+    </div>
+    <!-- РЕЖИМ 2: КОРОБКА УДАЧИ СО СКЛАДА -->
+    <div class="screen" id="scrShelf">
+        <h2>📦 Стеллаж А-2027</h2>
+        <p>Выбери и отсканируй <b>3 коробки</b> (<span id="shelfCount">0</span>/3):</p>
+        <div class="shelf-grid">
+            <div class="box-card" data-part="⛽ Неиссякаемый бак терпения"><div style="font-size:28px;">🎁</div><span class="box-sku">ART-2027-TANK</span><div class="box-result">Сканировать</div></div>
+            <div class="box-card" data-part="🔩 Амортизаторы от стресса"><div style="font-size:28px;">📦</div><span class="box-sku">24/7-NO-STRESS</span><div class="box-result">Сканировать</div></div>
+            <div class="box-card" data-part="🧭 Навигатор без пробок"><div style="font-size:28px;">🎁</div><span class="box-sku">GPS-NO-TRAFFIC</span><div class="box-result">Сканировать</div></div>
+            <div class="box-card" data-part="💰 Ускоритель премий Х3"><div style="font-size:28px;">📦</div><span class="box-sku">BONUS-X3-2027</span><div class="box-result">Сканировать</div></div>
+            <div class="box-card" data-part="🔍 Прицел без пересорта"><div style="font-size:28px;">🎁</div><span class="box-sku">ZERO-PERESORT</span><div class="box-result">Сканировать</div></div>
+            <div class="box-card" data-part="🔋 Аккумулятор бодрости"><div style="font-size:28px;">📦</div><span class="box-sku">TURBO-ENERGY</span><div class="box-result">Сканировать</div></div>
+        </div>
+        <button type="button" class="btn btn-red" id="shelfFinish" style="display:none;">Забрать комплект удачи ➔</button>
+    </div>
+
+    <!-- РЕЖИМ 3: ДИАГНОСТИКА БК -->
+    <div class="screen" id="scrObd">
+        <h2>🖥️ Бортовой компьютер OBD-2027</h2>
+        <p id="obdHint">Зажми палец на сканере на 1.5 секунды для проверки систем организма:</p>
+        <div class="scanner-pad" id="obdPad">🖐️</div>
+
+        <div id="obdBars" style="display:none;">
+            <div style="font-size:12px;">🍊 Мандарины в крови: <b id="obdV1">0%</b></div>
+            <div class="progress-track"><div class="progress-fill" id="obdB1"></div></div>
+            <div style="font-size:12px;">🛡️ Ресурс нервной системы: <b id="obdV2">0%</b></div>
+            <div class="progress-track"><div class="progress-fill" id="obdB2"></div></div>
+            <div style="font-size:12px;">🍀 Запас удачи на 2027 год: <b id="obdV3">0%</b></div>
+            <div class="progress-track"><div class="progress-fill" id="obdB3"></div></div>
+        </div>
+    </div>
+
+    <!-- РЕЖИМ 4: АЛКОТЕСТЕР НАСТРОЕНИЯ -->
+    <div class="screen" id="scrAlco">
+        <h2>🥂 Алкотестер настроения 2027</h2>
+        <p>Предпраздничный контроль! Нажми и удерживай кнопку, чтобы «подуть» в виртуальный мундштук:</p>
+
+        <div class="alco-screen">
+            <div class="alco-digits" id="alcoDigits">0.00 ‰</div>
+            <div class="alco-sub" id="alcoSub">ДАТЧИК ГОТОВ К ПРОДУВКЕ</div>
+        </div>
+
+        <button type="button" class="btn btn-gold" id="alcoBlowBtn" style="user-select:none; touch-action:none;">🌬️ Зажми, чтобы подуть в трубочку</button>
+    </div>
+
+    <!-- ОБЩИЙ ФИНАЛЬНЫЙ ЭКРАН -->
+    <div class="screen" id="scrFinal">
+        <div class="final-ticket">
+            <div class="stamp" id="finalStamp">ДОПУСК НА 2027 ГОД: 100%</div>
+            <h2 id="finalTitle" style="color:#ffffff;"></h2>
+            <p id="finalWish" style="color:#e2e8f0; margin-bottom:0;"></p>
+            <div class="extra-box" id="finalExtra"></div>
+        </div>
+
+        <button type="button" class="btn btn-tg" id="shareTg">✈️ Отправить коллегам в Telegram</button>
+        <button type="button" class="btn btn-wa" id="shareWa">💬 Поделиться в WhatsApp</button>
+        <button type="button" class="btn btn-ghost" id="btnBackMenu">🔄 Выбрать другую мини-игру</button>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var audioCtx = null;
+    function beep(freq, dur, type) {
+        try {
+            if (!audioCtx) {
+                var AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            var o = audioCtx.createOscillator();
+            var g = audioCtx.createGain();
+            o.type = type || 'square';
+            o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(); o.stop(audioCtx.currentTime + dur);
+        } catch (e) {}
+    }
+
+    var wishes = {
+        driver: "Пусть в 2027 году солярка не мерзнет, мотор шепчет, светофоры горят только зеленым, а дома всегда ждут с теплом и радостью!",
+        warehouse: "Пусть в 2027 году ревизии сходятся с первого пика, на стеллажах царит идеальный порядок, спина не устает, а премии радуют каждый месяц!",
+        logistics: "Пусть в 2027 году маршруты стыкуются минута в минуту, машины не ломаются в рейсе, а клиенты всегда остаются довольны!",
+        office: "Пусть в 2027 году ходовые артикулы всегда будут в наличии, заказы растут рекой, а планы закрываются легко и с перевыполнением!"
+    };
+
+    function getUserName() { return document.getElementById('globalName').value.trim() || "Коллега"; }
+    function getUserRole() { return document.getElementById('globalRole').value; }
+
+    function openScreen(id) {
+        var all = document.querySelectorAll('.screen');
+        for (var i = 0; i < all.length; i++) all[i].classList.remove('active');
+        document.getElementById(id).classList.add('active');
+    }
+
+    function showFinal(stampText, extraText) {
+        beep(659, 0.15, 'triangle');
+        setTimeout(function() { beep(880, 0.3, 'triangle'); }, 130);
+        document.getElementById('finalStamp').innerText = stampText;
+        document.getElementById('finalTitle').innerText = "🎄 " + getUserName() + ", с Новым 2027 годом!";
+        document.getElementById('finalWish').innerText = wishes[getUserRole()];
+        document.getElementById('finalExtra').innerText = extraText;
+        openScreen('scrFinal');
+    }
+
+    // --- РЕЖИМ 1: ПУТЕВОЙ ЛИСТ ---
+    document.getElementById('startMode1').addEventListener('click', function() {
+        beep(2200, 0.1);
+        document.getElementById('routeStep1').style.display = 'block';
+        document.getElementById('routeStep2').style.display = 'none';
+        document.getElementById('routeStep3').style.display = 'none';
+        document.getElementById('rToast1').style.display = 'none';
+        document.getElementById('rToast2').style.display = 'none';
+        document.getElementById('rToast3').style.display = 'none';
+        document.getElementById('rAct1').style.display = 'flex';
+        document.getElementById('rAct2').style.display = 'flex';
+        document.getElementById('rAct3').style.display = 'flex';
+        openScreen('scrRoute');
+    });
+
+    document.getElementById('rAct1').addEventListener('click', function() { beep(2400, 0.12); this.style.display = 'none'; document.getElementById('rToast1').style.display = 'block'; });
+    document.getElementById('rNext1').addEventListener('click', function() {
+        document.getElementById('routeStep1').style.display = 'none';
+        document.getElementById('routeStep2').style.display = 'block';
+        document.getElementById('rNode1').className = 'map-node done';
+        document.getElementById('rNode2').className = 'map-node active';
+    });
+
+    document.getElementById('rAct2').addEventListener('click', function() { beep(1800, 0.12); this.style.display = 'none'; document.getElementById('rToast2').style.display = 'block'; });
+    document.getElementById('rNext2').addEventListener('click', function() {
+        document.getElementById('routeStep2').style.display = 'none';
+        document.getElementById('routeStep3').style.display = 'block';
+        document.getElementById('rNode2').className = 'map-node done';
+        document.getElementById('rNode3').className = 'map-node active';
+    });
+
+    document.getElementById('rAct3').addEventListener('click', function() { beep(900, 0.12); this.style.display = 'none'; document.getElementById('rToast3').style.display = 'block'; });
+    document.getElementById('rFinish').addEventListener('click', function() {
+        showFinal("ПУТЕВОЙ ЛИСТ №2027 • ВЫПОЛНЕН", "🎁 Выдан талон: Безлимит на зеленый свет, полные баки и легкие отгрузки весь 2027 год!");
+    });
+
+    // --- РЕЖИМ 2: СКЛАД ---
+    var scanned = 0, loot = [];
+    document.getElementById('startMode2').addEventListener('click', function() {
+        beep(2200, 0.1);
+        scanned = 0; loot = [];
+        document.getElementById('shelfCount').innerText = "0";
+        document.getElementById('shelfFinish').style.display = 'none';
+        var cards = document.querySelectorAll('.box-card');
+        for (var i = 0; i < cards.length; i++) {
+            cards[i].classList.remove('scanned');
+            cards[i].querySelector('.box-result').innerText = "Сканировать";
+        }
+        openScreen('scrShelf');
+    });
+
+    var boxes = document.querySelectorAll('.box-card');
+    for (var b = 0; b < boxes.length; b++) {
+        boxes[b].addEventListener('click', function() {
+            if (this.classList.contains('scanned') || scanned >= 3) return;
+            beep(2450, 0.13);
+            this.classList.add('scanned');
+            scanned++;
+            document.getElementById('shelfCount').innerText = scanned;
+            var part = this.getAttribute('data-part');
+            loot.push(part);
+            this.querySelector('.box-result').innerText = part;
+            if (scanned === 3) document.getElementById('shelfFinish').style.display = 'flex';
+        });
+    }
+
+    document.getElementById('shelfFinish').addEventListener('click', function() {
+        showFinal("ОТГРУЖЕНО СО СКЛАДА №2027", "Ваш спецкомплект запчастей:\n• " + loot.join("\n• "));
+    });
+
+    // --- РЕЖИМ 3: ДИАГНОСТИКА БК ---
+    var holdT = null, obdRunning = false;
+    var pad = document.getElementById('obdPad');
+    document.getElementById('startMode3').addEventListener('click', function() {
+        beep(1500, 0.1);
+        obdRunning = false;
+        pad.classList.remove('holding');
+        document.getElementById('obdBars').style.display = 'none';
+        document.getElementById('obdHint').innerText = "Зажми палец на сканере на 1.5 секунды для проверки систем организма:";
+        openScreen('scrObd');
+    });
+
+    function onPadDown(e) {
+        if (e.type === 'touchstart') e.preventDefault();
+        if (obdRunning) return;
+        beep(1200, 0.1, 'sine');
+        pad.classList.add('holding');
+        document.getElementById('obdHint').innerText = "Считывание новогодних датчиков...";
+        holdT = setTimeout(function() {
+            obdRunning = true;
+            document.getElementById('obdBars').style.display = 'block';
+            var p = 0;
+            var iv = setInterval(function() {
+                p += 10;
+                beep(1500 + p * 4, 0.06);
+                document.getElementById('obdB1').style.width = p + '%'; document.getElementById('obdV1').innerText = p + '%';
+                document.getElementById('obdB2').style.width = p + '%'; document.getElementById('obdV2').innerText = p + '%';
+                document.getElementById('obdB3').style.width = p + '%'; document.getElementById('obdV3').innerText = p + '%';
+                if (p >= 100) {
+                    clearInterval(iv);
+                    setTimeout(function() {
+                        showFinal("✅ ДОПУЩЕН К ПРАЗДНОВАНИЮ БЕЗ ОГРАНИЧЕНИЙ", "Показания БК:\n• Мандарины в крови: 100% (Норма)\n• Износ нервной системы: 0%\n• Запас удачи 2027: 200%");
+                    }, 300);
+                }
+            }, 110);
+        }, 1000);
+    }
+    function onPadUp() { if (!obdRunning) { clearTimeout(holdT); pad.classList.remove('holding'); } }
+    pad.addEventListener('mousedown', onPadDown);
+    pad.addEventListener('touchstart', onPadDown, { passive: false });
+    pad.addEventListener('mouseup', onPadUp);
+    pad.addEventListener('touchend', onPadUp);
+
+    // --- РЕЖИМ 4: АЛКОТЕСТЕР НАСТРОЕНИЯ ---
+    var alcoTimer = null, alcoVal = 0, alcoDone = false;
+    var alcoBtn = document.getElementById('alcoBlowBtn');
+    var alcoDigits = document.getElementById('alcoDigits');
+    var alcoSub = document.getElementById('alcoSub');
+
+    document.getElementById('startMode4').addEventListener('click', function() {
+        beep(1900, 0.1);
+        alcoVal = 0; alcoDone = false;
+        alcoDigits.innerText = "0.00 ‰";
+        alcoDigits.style.color = "#38bdf8";
+        alcoSub.innerText = "ДАТЧИК ГОТОВ К ПРОДУВКЕ";
+        openScreen('scrAlco');
+    });
+
+        function startBlow(e) {
+        if (e.type === 'touchstart') e.preventDefault();
+        if (alcoDone) return;
+        alcoSub.innerText = "АНАЛИЗ ВЫДОХА... ДЕРЖИТЕ!";
+        alcoTimer = setInterval(function() {
+            alcoVal += 0.14;
+            beep(900 + alcoVal * 350, 0.05, 'sine');
+            alcoDigits.innerText = alcoVal.toFixed(2) + " ‰";
+            if (alcoVal >= 2.02) {
+                clearInterval(alcoTimer);
+                alcoDone = true;
+                alcoDigits.innerText = "2.027 ‰";
+                alcoDigits.style.color = "#00e676";
+                alcoSub.innerText = "ОБНАРУЖЕНО: 100% ПРАЗДНИЧНЫЙ ДУХ!";
+                setTimeout(function() {
+                    showFinal("🥂 АЛКОТЕСТЕР: 2.027 ‰ СЧАСТЬЯ", "Протокол замера:\n• Алкоголь: 0.00 ‰ (Стеклышко!)\n• Игристое настроение: 2.027 ‰\n• Вердикт: Готов к встрече 2027 года!");
+                }, 650);
+            }
+        }, 100);
+    }
+
+    function stopBlow() {
+        if (alcoDone) return;
+        clearInterval(alcoTimer);
+        if (alcoVal > 0) alcoSub.innerText = "ДУЙТЕ ЕЩЁ, НУЖНО БОЛЬШЕ ПРАЗДНИКА!";
+    }
+
+    alcoBtn.addEventListener('mousedown', startBlow);
+    alcoBtn.addEventListener('touchstart', startBlow, { passive: false });
+    alcoBtn.addEventListener('mouseup', stopBlow);
+    alcoBtn.addEventListener('mouseleave', stopBlow);
+    alcoBtn.addEventListener('touchend', stopBlow);
+
+    // --- ШЕРИНГ И ВОЗВРАТ В МЕНЮ ---
+    document.getElementById('btnBackMenu').addEventListener('click', function() { openScreen('scrMenu'); });
+
+    function doShare(net) {
+        var url = window.location.href;
+        var msg = "🎄 С Новым 2027 годом! Пройди новогодний спецрейс для коллег (Путевой лист, Склад, БК или Алкотестер настроения):\n" + url;
+        if (navigator.share) {
+            navigator.share({ title: 'Новогодний спецрейс 2027', text: msg, url: url }).catch(function() {});
+            return;
+        }
+        if (net === 'tg') {
+            window.location.href = "https://t.me" + encodeURIComponent(url) + "&text=" + encodeURIComponent("🎄 С Новым 2027 годом! Выбери свою новогоднюю мини-игру для коллег:");
+        } else {
+            window.location.href = "https://whatsapp.com" + encodeURIComponent(msg);
+        }
+    }
+    document.getElementById('shareTg').addEventListener('click', function() { doShare('tg'); });
+    document.getElementById('shareWa').addEventListener('click', function() { doShare('wa'); });
+
+    // --- СНЕГ ---
+    var c = document.getElementById('snowCanvas'), ctx = c.getContext('2d');
+    var w = c.width = window.innerWidth, h = c.height = window.innerHeight;
+    var flakes = [];
+    for (var f = 0; f < 45; f++) {
+        flakes.push({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2.5 + 1, s: Math.random() * 1 + 0.5 });
+    }
+    function snow() {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(255,255,255,0.7)";
+        ctx.beginPath();
+        for (var i = 0; i < flakes.length; i++) {
+            var fl = flakes[i];
+            ctx.moveTo(fl.x, fl.y);
+            ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2);
+            fl.y += fl.s;
+            if (fl.y > h) { fl.y = -5; fl.x = Math.random() * w; }
+        }
+        ctx.fill();
+        requestAnimationFrame(snow);
+    }
+    snow();
+});
+</script>
+</body>
+</html>
